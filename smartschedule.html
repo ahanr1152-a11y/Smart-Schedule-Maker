@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Schedule Maker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .event-list {
+      margin-top: 20px;
+    }
+    .event {
+      background: #e9f5ff;
+      padding: 10px;
+      border-left: 5px solid #007bff;
+      margin-bottom: 10px;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .event strong {
+      color: #007bff;
+    }
+    .calendar {
+      margin-top: 30px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+    .day {
+      background: #f9f9f9;
+      border: 1px solid #ddd;
+      padding: 10px;
+      min-height: 80px;
+      border-radius: 5px;
+      position: relative;
+    }
+    .day .event-marker {
+      background: #007bff;
+      color: white;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-size: 12px;
+      margin-top: 5px;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <h1>Smart Schedule Maker</h1>
+  <div class="container">
+    <form id="eventForm">
+      <input type="text" id="title" placeholder="Event Title (e.g., Hackathon)" required>
+      <select id="type" required>
+        <option value="">Select Type</option>
+        <option value="Hackathon">Hackathon</option>
+        <option value="Exam">Exam</option>
+        <option value="Seminar">Seminar</option>
+        <option value="Workshop">Workshop</option>
+      </select>
+      <input type="date" id="date" required>
+      <button type="submit">Add Event</button>
+    </form>
+
+    <div class="event-list" id="eventList">
+      <h3>Upcoming Events</h3>
+    </div>
+
+    <h3>Calendar View</h3>
+    <div class="calendar" id="calendar"></div>
+  </div>
+
+  <script>
+    const eventForm = document.getElementById('eventForm');
+    const eventList = document.getElementById('eventList');
+    const calendar = document.getElementById('calendar');
+
+    let events = JSON.parse(localStorage.getItem('events')) || [];
+
+    function saveEvents() {
+      localStorage.setItem('events', JSON.stringify(events));
+    }
+
+    function renderEvents() {
+      eventList.innerHTML = "<h3>Upcoming Events</h3>";
+      events.forEach((event, index) => {
+        const eventDiv = document.createElement('div');
+        eventDiv.classList.add('event');
+        eventDiv.innerHTML = `
+          <div>
+            <strong>${event.type}:</strong> ${event.title} <br> 📅 ${event.date}
+          </div>
+          <div>
+            <button onclick="editEvent(${index})">✏️ Edit</button>
+            <button onclick="deleteEvent(${index})">🗑️ Delete</button>
+          </div>
+        `;
+        eventList.appendChild(eventDiv);
+      });
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+  calendar.innerHTML = "";
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  for (let i = 1; i <= daysInMonth; i++) {
+    const dayDiv = document.createElement('div');
+    dayDiv.classList.add('day');
+    dayDiv.innerHTML = `<strong>${i}</strong>`;
+
+    events.forEach(event => {
+      const eventDate = new Date(event.date);
+      if (
+        eventDate.getDate() === i &&
+        eventDate.getMonth() === month &&
+        eventDate.getFullYear() === year
+      ) {
+        const marker = document.createElement('div');
+        marker.classList.add('event-marker');
+        marker.textContent = event.type;
+        dayDiv.appendChild(marker);
+      }
+    });
+
+    calendar.appendChild(dayDiv);
+  }
+}
+
+
+    function deleteEvent(index) {
+      events.splice(index, 1);
+      saveEvents();
+      renderEvents();
+    }
+
+    function editEvent(index) {
+      const event = events[index];
+      document.getElementById('title').value = event.title;
+      document.getElementById('type').value = event.type;
+      document.getElementById('date').value = event.date;
+      deleteEvent(index);
+    }
+
+    eventForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const title = document.getElementById('title').value;
+      const type = document.getElementById('type').value;
+      const date = document.getElementById('date').value;
+
+      if(title && type && date) {
+        const newEvent = { title, type, date };
+        events.push(newEvent);
+        saveEvents();
+        renderEvents();
+
+        // Reminder notification
+        const eventDate = new Date(date);
+        const now = new Date();
+        const timeDiff = eventDate.getTime() - now.getTime();
+        if (timeDiff > 0) {
+          setTimeout(() => {
+            alert(`Reminder: ${type} - ${title} is today!`);
+          }, timeDiff);
+        }
+
+        eventForm.reset();
+      }
+    });
+
+    renderEvents();
+  </script>
+</body>
+</html>
+<!--javascript program explanation
+json.parse line-
+Looks in the browser’s local storage for a key called "events".
+
+If found, it converts the stored text back into a JavaScript array (JSON.parse).
+
+If not found, it starts with an empty array [].
+👉 This ensures your app always has a usable list of events
+
+
+function save events line-
+Takes your events array and turns it into text (JSON.stringify).
+
+Stores it in local storage under the name "events".
+👉 This makes sure events stay saved even after refreshing the page.
+
+function render image line-
+Clears the old list and starts fresh.
+
+Loops through all saved events (forEach).
+
+Creates a new box (div) for each event with its title, type, and date.
+
+Adds Edit and Delete buttons.
+
+Calls renderCalendar() to also update the calendar view.
+
+render calender line-
+Builds a grid of days for the current month.
+
+For each day, checks if any event matches that exact day, month, and year.
+
+If yes, adds a small marker showing the event type.
+👉 This prevents “20 June” and “20 August” from colliding.
+
+
+-->
